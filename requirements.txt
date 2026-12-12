@@ -1,0 +1,81 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# RAG-MT Engine — requirements
+#
+# Fixed model stack (permanent — no other models):
+#   Translation : ai4bharat/indictrans2-*-1B   (local HF, auto-selected per direction)
+#   Reasoning   : qwen/qwen3-235b-a22b          (Groq API — CoT reranking)
+#   Correction  : gemini-2.5-pro                (Gemini 3.1 Pro — self-correction)
+#   Fine-tuning : IndicTrans2 + LoRA/QLoRA      (concurrent with joint training loop)
+# ──────────────────────────────────────────────────────────────────────────────
+
+# ── Core framework ────────────────────────────────────────────────────────────
+streamlit>=1.32.0
+pandas>=2.0.0
+networkx>=3.0
+scikit-learn>=1.3.0
+numpy>=1.24.0
+plotly>=5.0.0
+
+# ── Sentence-transformers — MPNet multilingual retriever ─────────────────────
+# paraphrase-multilingual-mpnet-base-v2 (768-dim, 50 langs)
+sentence-transformers>=3.0.0
+
+# ── FAISS vector store (LangChain wrapper) ────────────────────────────────────
+langchain>=0.2.0
+langchain-community>=0.2.0
+langchain-huggingface>=0.0.3
+faiss-cpu>=1.7.4          # swap to faiss-gpu if CUDA available
+
+# ── LangGraph pipeline orchestration ─────────────────────────────────────────
+langgraph>=0.1.0
+
+# ── Translation quality metrics ───────────────────────────────────────────────
+rapidfuzz>=3.10.0         # fuzzy deduplication
+sacrebleu>=2.5.0          # chrF quality gate (exact, always-on)
+bert-score>=0.3.13        # real BERTScore F1 via XLM-RoBERTa (replaces LaBSE proxy)
+unbabel-comet>=2.2.1      # real COMET-22 + Indic COMET (replaces proxy formulas)
+
+# ── IndicTrans2 runtime + fine-tuning (the ONLY translation model) ────────────
+# Also required by JointTrainer for the live joint-training loop.
+torch>=2.0.0
+# transformers: UPPER BOUND IS REQUIRED, not just style.
+# transformers>=5.0 refactored PreTrainedTokenizerBase.__setattr__/__getattr__
+# (source comment: "V5: Separate storage for named special tokens and extra
+# special tokens") to route any SPECIAL_TOKENS_ATTRIBUTES name (unk_token,
+# bos_token, eos_token, pad_token, ...) through self._special_tokens_map,
+# which is only created inside super().__init__(). AI4Bharat's
+# tokenization_indictrans.py (loaded via trust_remote_code=True for
+# ai4bharat/indictrans2-*) does e.g. `self.unk_token = unk_token` /
+# `self.pad_token = pad_token` BEFORE calling super().__init__() — under
+# transformers>=5.0 this raises:
+#   AttributeError: IndicTransTokenizer has no attribute '_special_tokens_map'
+# i.e. AutoTokenizer.from_pretrained(..., trust_remote_code=True) fails
+# completely, IndicTrans2 inference never works, and every translation
+# falls through to the (rate-limited) LLM fallback chain.
+# IndicTransToolkit itself recommends transformers>=4.51 as its tested
+# minimum — that range does NOT have the V5 _special_tokens_map refactor.
+transformers>=4.51.0,<5.0.0
+sentencepiece>=0.1.99
+protobuf>=3.20.0
+peft>=0.10.0              # LoRA / QLoRA adapters
+datasets>=2.18.0
+accelerate>=0.27.0
+bitsandbytes>=0.41.0      # QLoRA 4-bit quantisation (use_4bit=True by default)
+# IndicTrans2 preprocessing — REQUIRED for correct language-token insertion.
+# Without this, translation silently uses the degraded lang-code prefix fallback.
+# NOTE: the code imports `from IndicTransToolkit import IndicProcessor`.
+# "IndicTransTokenizer" (the previous entry here) does not exist on PyPI —
+# `pip install -r requirements.txt` fails outright on that line with
+# "No matching distribution found for IndicTransTokenizer", so nothing in
+# this file gets installed. The correct package is IndicTransToolkit.
+IndicTransToolkit>=1.1.1
+
+# ── Document parsing ──────────────────────────────────────────────────────────
+pypdf>=3.0.0
+python-docx>=1.0.0
+python-dotenv>=1.0.0
+
+# ── Optional: cross-lingual KG edge enrichment ───────────────────────────────
+# Enables Hindi ↔ Urdu transliteration edges in the knowledge graph.
+# Uncomment to install:
+# indic-transliteration>=2.3.0
