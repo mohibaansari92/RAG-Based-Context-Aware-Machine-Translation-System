@@ -4,7 +4,7 @@
 
 A translation system that looks up similar sentences in a parallel corpus and uses them as context, with a translation knowledge graph, hybrid retrieval, IndicTrans2 and Gemini, in a Streamlit app.
 
-▶️ **[Watch the 60-second demo](docs/demo.mp4)**
+
 
 ## Results
 
