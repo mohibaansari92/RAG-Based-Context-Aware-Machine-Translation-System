@@ -5,15 +5,6 @@
 A translation system that looks up similar sentences in a parallel corpus and uses them as context, with a translation knowledge graph, hybrid retrieval, IndicTrans2 and Gemini, in a Streamlit app.
 
 
-
-## Results
-
-### Hindi → Urdu
-![Hindi to Urdu translation in the app](docs/hindi-to-urdu.png)
-
-### English → Urdu
-![English to Urdu translation in the app](docs/english-to-urdu.png)
-
 ## Features
 
 - All six directions between English, Hindi and Urdu
@@ -35,10 +26,6 @@ flowchart LR
     F --> G[IndicTrans2 and Gemini]
     G --> H[Translation]
 ```
-
-| Upload a corpus | Explore the word graph |
-|---|---|
-| ![Corpus upload screen](docs/upload.png) | ![Token co-occurrence graph](docs/word-graph.png) |
 
 ## Quick start
 
